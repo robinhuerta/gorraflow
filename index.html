@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GorraFlow - Control de Pedidos y Producción</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+  <div id="app-container">
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar">
+      <div class="brand">
+        <!-- SVG Cap Logo -->
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M15 65C30 50 70 50 85 65C88 68 82 72 75 72C65 72 35 72 25 72C18 72 12 68 15 65Z" fill="currentColor"
+            opacity="0.3" />
+          <path d="M50 20C28 20 18 40 16 60H84C82 40 72 20 50 20Z" fill="currentColor" />
+          <path d="M22 62C52 62 80 50 94 65C96 67 92 72 84 73H22C14 73 8 68 12 65C14 63 18 62 22 62Z"
+            fill="currentColor" filter="drop-shadow(0px 2px 4px rgba(0,0,0,0.5))" />
+          <circle cx="50" cy="20" r="4" fill="var(--accent-secondary)" />
+        </svg>
+        <div class="brand-text">
+          <h1>GorraFlow</h1>
+          <span>Fábrica de Gorras</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <li class="nav-item active" data-view="dashboard">
+          <button>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="14" y="14" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+            Dashboard
+          </button>
+        </li>
+        <li class="nav-item" data-view="inbox">
+          <button>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path
+                d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z">
+              </path>
+            </svg>
+            Bandeja WhatsApp
+            <span class="unread-badge" id="sidebar-inbox-badge" style="display: none;">0</span>
+          </button>
+        </li>
+        <li class="nav-item" data-view="batching">
+          <button>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+            </svg>
+            Creador de Lotes
+          </button>
+        </li>
+        <li class="nav-item" data-view="production">
+          <button>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            Producción
+          </button>
+        </li>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-avatar">AD</div>
+        <div class="user-info">
+          <span class="user-name">Admin Taller</span>
+          <span class="user-role">Producción</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Window Area -->
+    <main id="main-content">
+
+      <!-- Topbar Header -->
+      <header id="topbar">
+        <div class="page-title">
+          <h2 id="topbar-title">Dashboard Operativo</h2>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="stats-pill" id="wa-status-pill">
+            <span class="indicator" id="wa-indicator"></span>
+            <span id="header-connection-status">Conectando WhatsApp...</span>
+          </div>
+          <div class="stats-pill warning">
+            <span class="indicator"></span>
+            <span id="pending-batch-count">0 Pedidos sueltos</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+
+      <!-- 1. DASHBOARD VIEW -->
+      <section id="view-dashboard" class="view-container active">
+        <!-- WhatsApp QR Connection Widget -->
+        <div id="wa-qr-section"
+          style="background: var(--glass-bg); backdrop-filter: blur(12px); border: 1px solid var(--glass-border); border-radius: 18px; padding: 24px; margin-bottom: 24px; display: flex; align-items: center; justify-content: center; gap: 24px; box-shadow: 0 8px 24px var(--glass-shadow);">
+          <div style="text-align: center;">
+            <div id="qr-display"
+              style="background: white; padding: 16px; border-radius: 12px; display: inline-block; min-width: 200px; min-height: 200px;">
+              <img id="qr-img" src="" alt="QR Code" style="display:none; width: 200px; height: 200px;">
+              <p id="qr-placeholder" style="color: #333; margin: 0; padding: 60px 20px; font-size: 0.85rem;">Esperando
+                código QR...</p>
+            </div>
+          </div>
+          <div style="max-width: 340px;">
+            <h3 style="font-family: var(--font-display); font-size: 1.1rem; margin-bottom: 8px;">🔗 Vincular WhatsApp
+            </h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 12px;">
+              Abre WhatsApp en tu celular → Menú (⋮) → <strong>Dispositivos vinculados</strong> → Escanea el código QR
+              que aparece a la izquierda.
+            </p>
+            <p id="wa-qr-status" style="font-size: 0.82rem; color: var(--accent-warning); font-weight: 600;">⏳
+              Inicializando conexión...</p>
+          </div>
+        </div>
+        <!-- Metric Summary Cards -->
+        <div class="dashboard-grid">
+          <div class="metric-card">
+            <div class="metric-info">
+              <h3>Ingreso Diario</h3>
+              <div class="metric-value" id="dash-orders-received">0</div>
+              <div class="metric-sub">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                  <polyline points="17 6 23 6 23 12"></polyline>
+                </svg>
+                <span>Nuevas fotos hoy</span>
+              </div>
+            </div>
+            <div class="metric-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+            </div>
+          </div>
+
+          <div class="metric-card pink">
+            <div class="metric-info">
+              <h3>Gorras en Cola</h3>
+              <div class="metric-value" id="dash-caps-qty">0</div>
+              <div class="metric-sub">
+                <span>Por agrupar en lotes</span>
+              </div>
+            </div>
+            <div class="metric-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+              </svg>
+            </div>
+          </div>
+
+          <div class="metric-card green">
+            <div class="metric-info">
+              <h3>Lotes Activos</h3>
+              <div class="metric-value" id="dash-active-batches">0</div>
+              <div class="metric-sub">
+                <span>En taller de producción</span>
+              </div>
+            </div>
+            <div class="metric-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <rect x="1" y="3" width="15" height="13" rx="2" ry="2"></rect>
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                <circle cx="18.5" cy="18.5" r="2.5"></circle>
+              </svg>
+            </div>
+          </div>
+
+          <div class="metric-card gold">
+            <div class="metric-info">
+              <h3>Completados (Mes)</h3>
+              <div class="metric-value" id="dash-completed-lotes">0</div>
+              <div class="metric-sub">
+                <span>Entregado a cliente</span>
+              </div>
+            </div>
+            <div class="metric-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Analytics Charts (SVG) -->
+        <div class="charts-grid">
+          <!-- 1. Demanda por Modelo (SVG Bar Chart) -->
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3>Volumen de Gorras por Modelo y Color</h3>
+              <span class="badge badge-blue">En Tiempo Real</span>
+            </div>
+            <div class="chart-wrapper">
+              <svg id="svg-bar-chart" class="bar-chart" viewBox="0 0 500 240" width="100%" height="100%">
+                <!-- Background Grid Lines -->
+                <line x1="50" y1="30" x2="480" y2="30" stroke="var(--border-light)"></line>
+                <line x1="50" y1="80" x2="480" y2="80" stroke="var(--border-light)"></line>
+                <line x1="50" y1="130" x2="480" y2="130" stroke="var(--border-light)"></line>
+                <line x1="50" y1="180" x2="480" y2="180" stroke="var(--border-light)"></line>
+
+                <!-- Y-Axis Labels -->
+                <text x="40" y="34" fill="var(--text-muted)" font-size="10" text-anchor="end">400</text>
+                <text x="40" y="84" fill="var(--text-muted)" font-size="10" text-anchor="end">200</text>
+                <text x="40" y="134" fill="var(--text-muted)" font-size="10" text-anchor="end">100</text>
+                <text x="40" y="184" fill="var(--text-muted)" font-size="10" text-anchor="end">0</text>
+
+                <!-- Chart bars will be injected dynamically -->
+                <g id="bar-chart-bars"></g>
+
+                <!-- X-Axis Line -->
+                <line x1="45" y1="180" x2="480" y2="180" stroke="var(--border-light)" stroke-width="2"></line>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 2. Proporción Modelos Curvo vs Plano (SVG Donut Chart) -->
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3>Participación de Modelos</h3>
+            </div>
+            <div class="chart-wrapper">
+              <svg id="svg-donut-chart" class="donut-chart" viewBox="0 0 200 200" width="100%" height="100%">
+                <circle cx="100" cy="100" r="70" fill="none" stroke="var(--bg-tertiary)" stroke-width="16"></circle>
+                <!-- Donut segments injected dynamically -->
+                <g id="donut-segments"></g>
+                <text x="100" y="96" fill="var(--text-muted)" font-size="11" text-anchor="middle"
+                  font-weight="500">TOTAL</text>
+                <text x="100" y="116" fill="white" font-size="18" text-anchor="middle" font-weight="800"
+                  id="donut-total-count">0</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Active Production Batches Dashboard Widget -->
+        <div class="list-panel">
+          <h3>Hojas de Producción Recientes (Lotes de 300-400 Pzas)</h3>
+          <div class="custom-table-container">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>Código Lote</th>
+                  <th>Modelo Base</th>
+                  <th>Color Principal</th>
+                  <th>Cant. Gorras</th>
+                  <th>Fecha Inicio</th>
+                  <th>Etapa Actual</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="dash-batches-tbody">
+                <!-- Batches injected dynamically -->
+                <tr>
+                  <td colspan="7" style="text-align: center; color: var(--text-muted);">Cargando lotes y producción
+                    activa...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. WHATSAPP INBOX VIEW -->
+      <section id="view-inbox" class="view-container">
+        <div class="inbox-layout">
+          <!-- Chat Contact List Pane -->
+          <div class="chat-list-panel">
+            <div class="inbox-header">
+              <h3>
+                <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24">
+                  <path
+                    d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.003 5.324 5.328 0 11.859 0c3.161.001 6.136 1.233 8.375 3.474 2.241 2.241 3.471 5.215 3.47 8.378-.002 6.533-5.325 11.858-11.859 11.858-.198 0-.397-.002-.596-.008l-.001.003-6.191 1.624c-.114.03-.23.045-.345.045-.589 0-1.109-.379-1.284-.954zm3.844-4.805l.317.188c1.378.819 2.969 1.253 4.6 1.253 5.411 0 9.813-4.402 9.816-9.813.001-2.617-1.018-5.084-2.871-6.937-1.851-1.852-4.32-2.872-6.939-2.872-5.412 0-9.814 4.402-9.817 9.813-.001 1.73.456 3.424 1.322 4.908l.206.353-.872 3.19 3.243-.844zM16.331 13.91c-.246-.123-1.464-.722-1.692-.806-.226-.084-.393-.124-.559.124-.166.248-.642.806-.787.971-.144.166-.29.185-.536.062-.246-.123-1.04-.383-1.98-1.222-.731-.652-1.225-1.458-1.369-1.705-.144-.247-.015-.38.109-.502.11-.11.246-.289.37-.433.123-.144.164-.247.246-.412.083-.165.041-.309-.021-.433-.062-.124-.559-1.346-.767-1.848-.201-.488-.406-.425-.559-.433-.144-.007-.31-.008-.475-.008-.166 0-.435.062-.663.309-.228.248-.87.85-.87 2.072s.89 2.402.994 2.541c.104.14 1.751 2.673 4.242 3.746.592.255 1.055.408 1.417.523.595.19 1.137.163 1.564.099.478-.073 1.464-.598 1.671-1.175.207-.578.207-1.073.145-1.176-.062-.102-.228-.164-.474-.287z" />
+                </svg>
+                Mensajes con Fotos
+              </h3>
+              <div class="chat-search">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="chat-search-input" placeholder="Buscar cliente...">
+              </div>
+            </div>
+            <div class="chats-container" id="chats-list-target">
+              <!-- Chat accounts injected dynamically -->
+            </div>
+          </div>
+
+          <!-- Active Conversation Bubble Panel -->
+          <div class="conversation-panel">
+            <div class="conversation-header">
+              <div class="client-status">
+                <div class="chat-avatar" id="active-chat-avatar-pane">
+                  <div class="mock-avatar">?</div>
+                </div>
+                <div class="client-info">
+                  <h4 id="active-chat-name">Selecciona un chat</h4>
+                  <span id="active-chat-status"></span>
+                </div>
+              </div>
+              <div>
+                <button class="btn-secondary" id="active-chat-act-btn" style="display:none;" onclick="loadDemoChats()">
+                  Reiniciar Demo
+                </button>
+              </div>
+            </div>
+
+            <div class="messages-area" id="active-chat-messages">
+              <div style="margin: auto; text-align: center; color: var(--text-muted);">
+                <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"
+                  style="margin-bottom:12px; opacity:0.6;">
+                  <rect x="2" y="2" width="20" height="20" rx="2.5" ry="2.5"></rect>
+                  <line x1="3" y1="6" x2="21" y2="6"></line>
+                  <line x1="3" y1="12" x2="21" y2="12"></line>
+                  <line x1="3" y1="18" x2="21" y2="18"></line>
+                  <line x1="8" y1="6" x2="8" y2="22"></line>
+                </svg>
+                <p>Selecciona un contacto en la lista de WhatsApp para ver sus pedidos y fotos de referencia</p>
+              </div>
+            </div>
+
+            <div class="chat-input-area">
+              <input type="text" placeholder="Escribe un mensaje de respuesta..." id="whatsapp-input-sim">
+              <button class="btn-primary" style="padding: 10px 18px;" id="btn-send-real-msg"
+                onclick="sendRealMessage()">
+                Enviar
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. CREADOR DE LOTES VIEW -->
+      <section id="view-batching" class="view-container">
+        <div class="batching-layout">
+          <!-- Filter and action controllers -->
+          <div class="batching-controls">
+            <div class="batch-targets">
+              <div class="batch-stat">
+                <span class="batch-stat-val" id="batch-sel-count">0 / 0</span>
+                <span class="batch-stat-label">Pedidos seleccionados</span>
+              </div>
+              <div class="batch-stat">
+                <span class="batch-stat-val" id="batch-cap-sum">0</span>
+                <span class="batch-stat-label">Total gorras</span>
+              </div>
+              <div class="batch-stat">
+                <span class="batch-stat-val" id="batch-target-efficiency">0%</span>
+                <span class="batch-stat-label">Meta lote (300-400 u.)</span>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 12px; align-items: center;">
+              <div class="form-group" style="flex-direction:row; align-items:center; gap:8px;">
+                <label for="batch-priority">Prioridad:</label>
+                <select id="batch-priority" class="custom-select" style="padding: 6px 12px;">
+                  <option value="baja">Baja</option>
+                  <option value="media" selected>Media</option>
+                  <option value="alta">Alta</option>
+                </select>
+              </div>
+              <button class="btn-primary" id="btn-create-batch" disabled>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 5v14M5 12h14"></path>
+                </svg>
+                Crear Lote de Producción
+              </button>
+            </div>
+          </div>
+
+          <!-- Pending orders list for grouping -->
+          <div class="list-panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+              <h3>Lista de Pedidos Analizados (En espera de Agrupar en Lotes)</h3>
+              <div style="display:flex; gap: 8px;">
+                <button class="btn-secondary" style="font-size:0.78rem; padding: 6px 12px;"
+                  onclick="autoGroupPending()">Agrupar por Color</button>
+                <button class="btn-secondary" style="font-size:0.78rem; padding: 6px 12px;"
+                  onclick="selectAllCheckbox(true)">Sel. Todos</button>
+                <button class="btn-secondary" style="font-size:0.78rem; padding: 6px 12px;"
+                  onclick="selectAllCheckbox(false)">Desmarcar todo</button>
+              </div>
+            </div>
+            <div class="custom-table-container">
+              <table class="custom-table">
+                <thead>
+                  <tr>
+                    <th class="checkbox-cell">Sel.</th>
+                    <th>ID Pedido</th>
+                    <th>Cliente</th>
+                    <th>Modelo</th>
+                    <th>Combo Colores (Copa/Visera/Botón)</th>
+                    <th>Bordados</th>
+                    <th>Unidades</th>
+                    <th>Estado de Insumos</th>
+                  </tr>
+                </thead>
+                <tbody id="batching-pending-tbody">
+                  <!-- Injected dynamically -->
+                  <tr>
+                    <td colspan="8" style="text-align: center; color: var(--text-muted);">No hay pedidos analizados
+                      pendientes de lote. Analiza fotos en la bandeja de WhatsApp.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. PRODUCTION MONITOR VIEW -->
+      <section id="view-production" class="view-container">
+        <!-- Kanban column system -->
+        <div class="kanban-board" id="production-kanban-board">
+
+          <!-- Column 1: En Espera -->
+          <div class="kanban-col" data-status="espera">
+            <div class="kanban-col-header espera">
+              <h4>En Espera</h4>
+              <span class="kanban-col-badge" id="badge-count-espera">0</span>
+            </div>
+            <div class="kanban-cards-area" id="kanban-cards-espera" ondragover="allowDrop(event)"
+              ondrop="dropCard(event, 'espera')">
+              <!-- Cards dynamic -->
+            </div>
+          </div>
+
+          <!-- Column 2: Corte -->
+          <div class="kanban-col" data-status="corte">
+            <div class="kanban-col-header corte">
+              <h4>Corte de Tela</h4>
+              <span class="kanban-col-badge" id="badge-count-corte">0</span>
+            </div>
+            <div class="kanban-cards-area" id="kanban-cards-corte" ondragover="allowDrop(event)"
+              ondrop="dropCard(event, 'corte')">
+              <!-- Cards dynamic -->
+            </div>
+          </div>
+
+          <!-- Column 3: Bordado -->
+          <div class="kanban-col" data-status="bordado">
+            <div class="kanban-col-header bordado">
+              <h4>Bordado / Aplique</h4>
+              <span class="kanban-col-badge" id="badge-count-bordado">0</span>
+            </div>
+            <div class="kanban-cards-area" id="kanban-cards-bordado" ondragover="allowDrop(event)"
+              ondrop="dropCard(event, 'bordado')">
+              <!-- Cards dynamic -->
+            </div>
+          </div>
+
+          <!-- Column 4: Costura -->
+          <div class="kanban-col" data-status="costura">
+            <div class="kanban-col-header costura">
+              <h4>Costura / Armado</h4>
+              <span class="kanban-col-badge" id="badge-count-costura">0</span>
+            </div>
+            <div class="kanban-cards-area" id="kanban-cards-costura" ondragover="allowDrop(event)"
+              ondrop="dropCard(event, 'costura')">
+              <!-- Cards dynamic -->
+            </div>
+          </div>
+
+          <!-- Column 5: Listo / Terminado -->
+          <div class="kanban-col" data-status="terminado">
+            <div class="kanban-col-header terminado">
+              <h4>Terminado / Despacho</h4>
+              <span class="kanban-col-badge" id="badge-count-terminado">0</span>
+            </div>
+            <div class="kanban-cards-area" id="kanban-cards-terminado" ondragover="allowDrop(event)"
+              ondrop="dropCard(event, 'terminado')">
+              <!-- Cards dynamic -->
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- 1. CAP ANALYZER MODAL -->
+  <div class="modal-overlay" id="analyzer-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Analizador Técnico - Extracción de Gorra</h3>
+        <button class="modal-close" onclick="closeModal('analyzer-modal')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="analyzer-grid">
+
+          <!-- Graphic Preview Left -->
+          <div class="analyzer-preview-pane">
+            <div id="analyzer-analyzing-loader" class="analyzing-indicator" style="display:none;">
+              <div class="donut-spinner"></div>
+              <span>Analizando imagen de WhatsApp...</span>
+            </div>
+
+            <div class="analyzer-image-container" id="analyzer-preview-container">
+              <img id="analyzer-preview-img" src="" alt="Previsualización Gorra">
+              <!-- Scan overlay animation -->
+              <div class="scanning-overlay" id="analyzer-scanner-overlay">
+                <div class="scan-line"></div>
+              </div>
+              <div class="analyzer-suggestions-pill" id="analyzer-suggestions" style="display: none;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span>Detalles sugeridos por colores</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Editing specs form Right -->
+          <div class="analyzer-form-pane">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>Cliente (WhatsApp ID)</label>
+                <input type="text" id="analyzer-client" class="custom-input" readonly>
+              </div>
+              <div class="form-group">
+                <label>Cantidad Solicitada (Unidades)</label>
+                <input type="number" id="analyzer-quantity" class="custom-input" min="1" max="1000">
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>Modelo Base</label>
+                <select id="analyzer-model" class="custom-select" onchange="updateModelSpecs()">
+                  <option value="Curvo">Curvo (Visera Curva + Correa/Hebilla)</option>
+                  <option value="Plano" selected>Plano (Visera Plana + Regulador/Snapback)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Tipo de Tela Principal</label>
+                <select id="analyzer-fabric-type" class="custom-select">
+                  <option value="Dril Algodón">Dril Algodón Premium</option>
+                  <option value="Poliéster Gabardina">Poliéster Gabardina</option>
+                  <option value="Microfibra impermeab.">Microfibra Impermeable</option>
+                  <option value="Acrílico Lana">Acrílico Tipo Lana</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Model Hardware Specs info dynamically -->
+            <div class="model-spec-display" id="analyzer-model-hardware-spec">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 17V12M12 8h.01"></path>
+              </svg>
+              <div>Tiene regulador de plástico broche (Modelo Snapback Plana).</div>
+            </div>
+
+            <!-- Custom Parts Color Palette Inputs -->
+            <div class="form-group">
+              <label>Configuración de Colores de Componentes</label>
+              <div class="color-picker-grid">
+                <div class="color-input-picker">
+                  <input type="color" id="color-copa" value="#2563eb" onchange="syncColorInputText('copa')">
+                  <div style="display:flex; flex-direction:column;">
+                    <span>Copa / Cascos</span>
+                    <input type="text" id="color-copa-hex" value="#2563eb"
+                      style="border:none; background:transparent; width:54px; font-size:9px; color:white; outline:none;">
+                  </div>
+                </div>
+                <div class="color-input-picker">
+                  <input type="color" id="color-visera-sup" value="#000000" onchange="syncColorInputText('visera-sup')">
+                  <div style="display:flex; flex-direction:column;">
+                    <span>Visera Sup</span>
+                    <input type="text" id="color-visera-sup-hex" value="#000000"
+                      style="border:none; background:transparent; width:54px; font-size:9px; color:white; outline:none;">
+                  </div>
+                </div>
+                <div class="color-input-picker">
+                  <input type="color" id="color-visera-inf" value="#22c55e" onchange="syncColorInputText('visera-inf')">
+                  <div style="display:flex; flex-direction:column;">
+                    <span>Visera Inf</span>
+                    <input type="text" id="color-visera-inf-hex" value="#22c55e"
+                      style="border:none; background:transparent; width:54px; font-size:9px; color:white; outline:none;">
+                  </div>
+                </div>
+                <div class="color-input-picker">
+                  <input type="color" id="color-boton" value="#000000" onchange="syncColorInputText('boton')">
+                  <div style="display:flex; flex-direction:column;">
+                    <span>Botón</span>
+                    <input type="text" id="color-boton-hex" value="#000000"
+                      style="border:none; background:transparent; width:54px; font-size:9px; color:white; outline:none;">
+                  </div>
+                </div>
+                <div class="color-input-picker">
+                  <input type="color" id="color-ojales" value="#2563eb" onchange="syncColorInputText('ojales')">
+                  <div style="display:flex; flex-direction:column;">
+                    <span>Ojales (Bordados)</span>
+                    <input type="text" id="color-ojales-hex" value="#2563eb"
+                      style="border:none; background:transparent; width:54px; font-size:9px; color:white; outline:none;">
+                  </div>
+                </div>
+                <div class="color-input-picker" style="opacity: 0.5;">
+                  <input type="color" id="color-accesorios" value="#ffffff" disabled>
+                  <div style="display:flex; flex-direction:column;">
+                    <span>Insumo Cierre</span>
+                    <span>Automático</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Embroidery Locations Checkboxes -->
+            <div class="form-group">
+              <label>Requerimientos de Bordado / Costura</label>
+              <div
+                style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; background: rgba(0,0,0,0.15); padding:10px; border-radius:8px;">
+                <label
+                  style="display:flex; align-items:center; gap:6px; font-size:0.75rem; color:white; cursor:pointer;">
+                  <input type="checkbox" id="emb-frontal" class="custom-checkbox"> Frontal
+                </label>
+                <label
+                  style="display:flex; align-items:center; gap:6px; font-size:0.75rem; color:white; cursor:pointer;">
+                  <input type="checkbox" id="emb-izquierdo" class="custom-checkbox"> Lat. Izq
+                </label>
+                <label
+                  style="display:flex; align-items:center; gap:6px; font-size:0.75rem; color:white; cursor:pointer;">
+                  <input type="checkbox" id="emb-derecho" class="custom-checkbox"> Lat. Der
+                </label>
+                <label
+                  style="display:flex; align-items:center; gap:6px; font-size:0.75rem; color:white; cursor:pointer;">
+                  <input type="checkbox" id="emb-posterior" class="custom-checkbox"> Posterior
+                </label>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+      <div class="analyzer-footer">
+        <button class="btn-secondary" onclick="closeModal('analyzer-modal')">Cancelar</button>
+        <button class="btn-primary" id="btn-save-analysis">Guardar Especificaciones</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. BATCH DETAILS / RECIPE RECETA MODAL -->
+  <div class="modal-overlay" id="batch-recipe-modal">
+    <div class="modal-box" style="max-width: 600px;">
+      <div class="modal-header">
+        <h3>Ficha Técnica del Lote - Compra e Insumos</h3>
+        <button class="modal-close" onclick="closeModal('batch-recipe-modal')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div style="text-align: center; margin-bottom: 20px;">
+          <h2 style="font-family:var(--font-display); color:white;" id="recipe-modal-batch-code">LOTE-X</h2>
+          <p style="color:var(--text-muted); font-size:0.85rem;" id="recipe-modal-meta">Composición acumulada de pedidos
+            agrupados</p>
+        </div>
+
+        <div class="procurement-grid" style="grid-template-columns: 1fr;">
+          <div class="procurement-summary-card">
+            <h4>Tela Principal y Componentes (Meters / Units)</h4>
+            <div id="recipe-fabrics-list">
+              <!-- Dinámico -->
+            </div>
+          </div>
+
+          <div class="procurement-summary-card" style="margin-top: 16px;">
+            <h4>Cierres y Herrajes Requeridos</h4>
+            <div id="recipe-hardware-list">
+              <!-- Dinámico -->
+            </div>
+          </div>
+
+          <div class="procurement-summary-card" style="margin-top: 16px;">
+            <h4>Servicios de Costura y Bordado</h4>
+            <div id="recipe-embroidery-list">
+              <!-- Dinámico -->
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="analyzer-footer">
+        <button class="btn-secondary" onclick="exportRecipeFile()">Exportar a Disco</button>
+        <button class="btn-primary" onclick="closeModal('batch-recipe-modal')">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Container for interactive notifications toasts -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Socket.io Client + QR Code Library -->
+  <script src="/socket.io/socket.io.js"></script>
+  <!-- Application Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>
